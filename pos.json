@@ -1,0 +1,114 @@
+{
+    "Ancient": {
+        "CT": {
+            "CT Allround" : "AWP",
+            "A Anchor" : "Flex",
+            "B Cave": "Support",
+            "Mid": "Rotate",
+            "B site": "Anchor"
+        },
+        "T": {
+            "A Lurk": "Lurk",
+            "T Mid": "First",
+            "T Allround": "Third",
+            "B Cave": "Second",
+            "B Ramp": "Flex"
+        }
+    },
+    "Anubis": {
+        "CT": {
+            "CT Mid" : "Rotate",
+            "A Anchor" : "Anchor",
+            "B Site": "Support",
+            "B Con": "Flex",
+            "CT Allround": "AWP"
+        },
+        "T": {
+            "T Allround": "Third",
+            "A Lurk": "Flex",
+            "B Lurk": "Lurk",
+            "T Mid": "Second",
+            "Canal": "First"
+        }
+    },
+    "Cache": {
+        "CT": {
+            "CT Allround" : "AWP",
+            "B Rotation" : "Support",
+            "A Anchor": "Anchor",
+            "Mid": "Rotate",
+            "B Anchor": "Flex"
+        },
+        "T": {
+            "Primary Mid": "First",
+            "Secondary Mid": "Second",
+            "A Lurk": "Flex",
+            "T Allround": "Third",
+            "B Lurk": "Lurk"
+        }
+    },
+    "Dust2": {
+        "CT": {
+            "CT Allround" : "AWP",
+            "CT Mid" : "Flex",
+            "B Anchor": "Anchor",
+            "A Rotation": "Rotate",
+            "A Long": "Support"
+        },
+        "T": {
+            "Lower Tunnels": "First",
+            "A Lurk": "Flex",
+            "B Lurk": "Lurk",
+            "T Allround": "Third",
+            "T Mid": "Second"
+        }
+    },
+    "Inferno": {
+        "CT": {
+            "CT Allround" : "AWP",
+            "A Anchor" : "Anchor",
+            "A Rotation": "Rotate",
+            "B Supportive": "Support",
+            "B Banana": "Flex"
+        },
+        "T": {
+            "T Allround": "Third",
+            "Boiler/Mid": "Flex",
+            "Apartments": "Lurk",
+            "Roamer": "Second",
+            "Banana": "First"
+        }
+    },
+    "Mirage": {
+        "CT": {
+            "B Short" : "Flex",
+            "A Anchor" : "Anchor",
+            "B Anchor": "Support",
+            "A Connector": "Rotate",
+            "CT Allround": "AWP"
+        },
+        "T": {
+            "T Allround": "Third",
+            "B Lurk": "Flex",
+            "Mid": "First",
+            "Roamer": "Second",
+            "A Lurk": "Lurk"
+        }
+    },
+    "Nuke": {
+        "CT": {
+            "CT Allround" : "AWP",
+            "A Door" : "Flex",
+            "Ramp": "Anchor",
+            "Yard": "Rotate",
+            "A Site": "Support"
+        },
+        "T": {
+            "Lobby": "Lurk",
+            "Primary Yard": "First",
+            "Roamer": "Flex",
+            "Secondary Yard": "Second",
+            "T Allround": "Third"
+        }
+    }
+}

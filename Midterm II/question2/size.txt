@@ -1,0 +1,2 @@
+hop count=10
+num paths=3

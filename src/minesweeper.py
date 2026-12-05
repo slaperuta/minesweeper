@@ -1,7 +1,6 @@
 import copy
 import csv
 from enum import Enum
-import pickle
 import struct
 from PIL import Image
 

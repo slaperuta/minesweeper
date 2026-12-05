@@ -97,14 +97,14 @@ class Minesweeper():
                 bot = mid + 1
 
         return None
-    def export_to_img(self, path="ms.png"):
+    def export_to_img(self, path="gates/png/ms.png"):
         width, height = self.max_x+1, self.max_y+1
         img = Image.new("RGB", (width, height), color=(255,255,255))
         for c in self.cells:
             img.putpixel( (c.x,c.y), c.val.rgb )
         img.save(path)
 
-    def save_board(self, path="board.mswpr"):
+    def save_board(self, path="gates/mswpr/board.mswpr"):
         assert self.max_x <= 4294967295 and self.max_y <= 4294967295, "Board is to big to save"
 
         if self.max_x > 65535:
@@ -240,14 +240,14 @@ def load_board_csv(path):
     return Minesweeper(cells)
 
 def build_xor_gate():
-    nand = load_board_csv("gates/nand.csv")
-    notg = load_board_csv("gates/not.csv")
-    split1 = load_board_csv("gates/split1.csv")
-    split2 = load_board_csv("gates/split2.csv")
-    split3 = load_board_csv("gates/split3.csv")
-    split4 = load_board_csv("gates/split4.csv")
-    split6 = load_board_csv("gates/split6.csv")
-    wire_r = load_board_csv("gates/wire.csv")
+    nand = load_board_csv("gates/csv/nand.csv")
+    notg = load_board_csv("gates/csv/not.csv")
+    split1 = load_board_csv("gates/csv/split1.csv")
+    split2 = load_board_csv("gates/csv/split2.csv")
+    split3 = load_board_csv("gates/csv/split3.csv")
+    split4 = load_board_csv("gates/csv/split4.csv")
+    split6 = load_board_csv("gates/csv/split6.csv")
+    wire_r = load_board_csv("gates/csv/wire.csv")
     wire_d = wire_r.rotated(pad_mod=3)
     wire_u = wire_d.rotated(pad_mod=3).rotated(pad_mod=3)
 
@@ -281,31 +281,31 @@ def build_xor_gate():
     for i in range(57, 75, 3):
         board.paste(wire_u, 12, i)
 
-    board.save_board("xor.mswpr")
-    board.export_to_img("xor.png")
+    board.save_board("gates/mswpr/xor.mswpr")
+    board.export_to_img("gates/png/xor.png")
 
     return board
 
 def build_crossover():
     xor = build_xor_gate()
-    notg = load_board_csv("gates/not.csv")
+    notg = load_board_csv("gates/csv/not.csv")
     notg_u = notg.rotated(pad_mod=3).rotated(pad_mod=3).rotated(pad_mod=3)
-    wire_r = load_board_csv("gates/wire.csv")
+    wire_r = load_board_csv("gates/csv/wire.csv")
     wire_d = wire_r.rotated(pad_mod=3)
     wire_l = wire_d.rotated(pad_mod=3)
     wire_u = wire_l.rotated(pad_mod=3)
-    split1_u = load_board_csv("gates/split1.csv").rotated(pad_mod=3).rotated(pad_mod=3).rotated(pad_mod=3)
+    split1_u = load_board_csv("gates/csv/split1.csv").rotated(pad_mod=3).rotated(pad_mod=3).rotated(pad_mod=3)
 
-    split6_d = load_board_csv("gates/split6.csv").rotated(pad_mod=3)
+    split6_d = load_board_csv("gates/csv/split6.csv").rotated(pad_mod=3)
     split6_u = split6_d.rotated(pad_mod=3).rotated(pad_mod=3)
 
-    split3_l = load_board_csv("gates/split3.csv").rotated(pad_mod=3).rotated(pad_mod=3)
+    split3_l = load_board_csv("gates/csv/split3.csv").rotated(pad_mod=3).rotated(pad_mod=3)
     split3_u = split3_l.rotated(pad_mod=3)
-    split2 = load_board_csv("gates/split2.csv")
+    split2 = load_board_csv("gates/csv/split2.csv")
     split2_u = split2.rotated(pad_mod=3).rotated(pad_mod=3).rotated(pad_mod=3)
 
 
-    split6 = load_board_csv("gates/split6.csv")
+    split6 = load_board_csv("gates/csv/split6.csv")
 
     board = Minesweeper()
 
@@ -315,7 +315,7 @@ def build_crossover():
 
     board.paste(split1_u, 6, 66)
     board.paste(notg_u, 9, 54)
-    notg_u.export_to_img("notg_u.png")
+    notg_u.export_to_img("gates/png/notg_u.png")
 
     for i in range(30, 54, 3):
         board.paste(wire_u, 12, i)
@@ -363,17 +363,17 @@ def build_crossover():
 
     board.flip_horizontal(pad_mod=3)
 
-    board.save_board("crossover.mswpr")
-    board.export_to_img("crossover.png")
+    board.save_board("gates/mswpr/crossover.mswpr")
+    board.export_to_img("gates/png/crossover.png")
 
 def build_spaced_and():
 
     board = Minesweeper()
 
-    andg = load_board_csv("gates/and.csv")
-    wire_r = load_board_csv("gates/wire.csv")
+    andg = load_board_csv("gates/csv/and.csv")
+    wire_r = load_board_csv("gates/csv/wire.csv")
     wire_u = wire_r.rotated(pad_mod=3).rotated(pad_mod=3).rotated(pad_mod=3)
-    split3 = load_board_csv("gates/split3.csv")
+    split3 = load_board_csv("gates/csv/split3.csv")
     split3_u = split3.rotated(pad_mod=3).rotated(pad_mod=3).rotated(pad_mod=3)
 
     board.paste(andg, 486, 93)
@@ -391,59 +391,59 @@ def build_spaced_and():
 
     board.flip_horizontal()
 
-    board.save_board("spaced_and.mswpr")
-    board.export_to_img("spaced_and.png")
+    board.save_board("gates/mswpr/spaced_and.mswpr")
+    board.export_to_img("gates/png/spaced_and.png")
 
 def build_elbow():
     board = Minesweeper()
-    wire_r = load_board_csv("gates/wire.csv")
+    wire_r = load_board_csv("gates/csv/wire.csv")
     wire_d = wire_r.rotated(pad_mod=3)
-    split3 = load_board_csv("gates/split3.csv")
+    split3 = load_board_csv("gates/csv/split3.csv")
     for i in range(0,150,3):
         board.paste(wire_r, i, 105)
     board.paste(split3, 150, 99)
     for i in range(111, 213, 3):
         board.paste(wire_d, 162, i)
 
-    board.save_board("elbow.mswpr")
-    board.export_to_img("elbow.png")
+    board.save_board("gates/mswpr/elbow.mswpr")
+    board.export_to_img("gates/png/elbow.png")
 
 def build_wire():
     board = Minesweeper()
-    wire_r = load_board_csv("gates/wire.csv")
+    wire_r = load_board_csv("gates/csv/wire.csv")
     for i in range(0,327,3):
         board.paste(wire_r, i, 105)
-    board.save_board("wire_r.mswpr")
-    board.export_to_img("wire_r.png")
+    board.save_board("gates/mswpr/wire_r.mswpr")
+    board.export_to_img("gates/png/wire_r.png")
 
 def build_wire_d():
     board = Minesweeper()
-    wire_d = load_board_csv("gates/wire.csv").rotated(pad_mod=3)
+    wire_d = load_board_csv("gates/csv/wire.csv").rotated(pad_mod=3)
     for i in range(0,213,3):
         board.paste(wire_d, 162, i)
-    board.save_board("wire_d.mswpr")
-    board.export_to_img("wire_d.png")
+    board.save_board("gates/mswpr/wire_d.mswpr")
+    board.export_to_img("gates/png/wire_d.png")
 
 def build_one():
     board = Minesweeper()
-    end = load_board_csv("gates/end.csv").rotated(pad_mod=3)
+    end = load_board_csv("gates/csv/end.csv").rotated(pad_mod=3)
     board.paste(end, 162, 0)
-    board.save_board("one.mswpr")
-    board.export_to_img("one.png")
+    board.save_board("gates/mswpr/one.mswpr")
+    board.export_to_img("gates/png/one.png")
 
 def build_source():
     board = Minesweeper()
-    end = load_board_csv("gates/source.csv")
+    end = load_board_csv("gates/csv/source.csv")
     board.paste(end, 321, 102)
-    board.save_board("source.mswpr")
-    board.export_to_img("source.png")
+    board.save_board("gates/mswpr/source.mswpr")
+    board.export_to_img("gates/png/source.png")
 
 def build_t():
     board = Minesweeper()
-    wire_r = load_board_csv("gates/wire.csv")
+    wire_r = load_board_csv("gates/csv/wire.csv")
     wire_d = wire_r.rotated(pad_mod=3)
-    split3 = load_board_csv("gates/split1.csv")
-    notg = load_board_csv("gates/not.csv")
+    split3 = load_board_csv("gates/csv/split1.csv")
+    notg = load_board_csv("gates/csv/not.csv")
     for i in range(0,150,3):
         board.paste(wire_r, i, 105)
     board.paste(split3, 150, 99)
@@ -454,16 +454,16 @@ def build_t():
     for i in range(180, 327, 3):
         board.paste(wire_r, i, 105)
 
-    board.save_board("t.mswpr")
-    board.export_to_img("t.png")
+    board.save_board("gates/mswpr/t.mswpr")
+    board.export_to_img("gates/png/t.png")
 
 def build_or():
     or_gate = Minesweeper()
 
-    nand = load_board_csv("gates/nand.csv")
-    split3 = load_board_csv("gates/split3.csv")
-    split6 = load_board_csv("gates/split6.csv")
-    notg = load_board_csv("gates/not.csv")
+    nand = load_board_csv("gates/csv/nand.csv")
+    split3 = load_board_csv("gates/csv/split3.csv")
+    split6 = load_board_csv("gates/csv/split6.csv")
+    notg = load_board_csv("gates/csv/not.csv")
 
     or_gate.paste(nand, 21, 12)
     or_gate.paste(notg, 0, 3)
@@ -471,13 +471,13 @@ def build_or():
     or_gate.paste(split3, 12, 0)
     or_gate.paste(split6, 12, 39)
 
-    or_gate.export_to_img("just_or.png")
+    or_gate.export_to_img("gates/png/just_or.png")
 
     board = Minesweeper()
 
-    wire_r = load_board_csv("gates/wire.csv")
+    wire_r = load_board_csv("gates/csv/wire.csv")
     wire_u = wire_r.rotated(pad_mod=3).rotated(pad_mod=3).rotated(pad_mod=3)
-    split3 = load_board_csv("gates/split3.csv")
+    split3 = load_board_csv("gates/csv/split3.csv")
     split3_u = split3.rotated(pad_mod=3).rotated(pad_mod=3).rotated(pad_mod=3)
 
     board.paste(or_gate, 516, 81)
@@ -498,15 +498,15 @@ def build_or():
     
     board.flip_horizontal()
 
-    board.save_board("or.mswpr")
-    board.export_to_img("or.png")
+    board.save_board("gates/mswpr/or.mswpr")
+    board.export_to_img("gates/png/or.png")
 
 def build_not():
     board = Minesweeper()
-    wire_r = load_board_csv("gates/wire.csv")
+    wire_r = load_board_csv("gates/csv/wire.csv")
     wire_d = wire_r.rotated(pad_mod=3)
-    split3 = load_board_csv("gates/split3.csv")
-    notg = load_board_csv("gates/not.csv").rotated(pad_mod=3)
+    split3 = load_board_csv("gates/csv/split3.csv")
+    notg = load_board_csv("gates/csv/not.csv").rotated(pad_mod=3)
     for i in range(0,150,3):
         board.paste(wire_r, i, 105)
     board.paste(split3, 150, 99)
@@ -514,20 +514,23 @@ def build_not():
         board.paste(wire_d, 162, i)
     board.paste(notg, 159, 111)
 
-    board.save_board("not.mswpr")
-    board.export_to_img("not.png")
+    board.save_board("gates/mswpr/not.mswpr")
+    board.export_to_img("gates/png/not.png")
+
+def generate_spaced_mswpr_files():
+    build_xor_gate()
+    build_crossover()
+    build_spaced_and()
+    build_wire()
+    build_elbow()
+    build_source()
+    build_one()
+    build_wire_d()
+    build_t()
+    build_not()
+    build_or()
 
 if __name__ == "__main__":
-    and_gate = load_board_csv("gates/and.csv")
-    and_gate.build_consistency_graph()
-    # build_xor_gate()
-    # build_crossover()
-    # build_spaced_and()
-    # build_wire()
-    # build_elbow()
-    # build_source()
-    # build_one()
-    # build_wire_d()
-    # build_t()
-    # build_not()
-    # build_or()
+    # and_gate = load_board_csv("gates/csv/and.csv")
+    # and_gate.build_consistency_graph()
+    generate_spaced_mswpr_files()

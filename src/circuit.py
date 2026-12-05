@@ -97,8 +97,6 @@ class Circuit(Graph):
                 else:
                     dst = (inputs[edge].pop(0), outputs[edge])
                 self.connect_wires(src, dst)
-        print(self.grid)
-        self.save_grid()
 
     def connect_wires(self, src, dst):
         src_x, src_y = src
@@ -121,7 +119,7 @@ class Circuit(Graph):
             writer = csv.writer(f)
             writer.writerows(self.grid)
 
-    def grid_to_minesweeper(self):
+    def grid_to_minesweeper(self, save_to):
         board = ms.Minesweeper()
         X_DIMENSION = 327
         Y_DIMENSION = 213
@@ -141,12 +139,12 @@ class Circuit(Graph):
 
         for x in range(0, len(self.grid[0])):
             for y in range(len(self.grid)):
-                filename = GADGETS.get(self.grid[y][x])
+                filename = f"gates/mswpr/{GADGETS.get(self.grid[y][x])}"
                 if filename is not None:
                     board.paste(ms.load_board(filename), x * X_DIMENSION, y * Y_DIMENSION)
 
-        board.save_board("circuit.mswpr")
-        board.export_to_img("mswpr_circuit.png")
+        board.save_board(f"{save_to}.mswpr")
+        board.export_to_img(f"{save_to}.png")
 
 def parse_file_to_graph(path: str) -> Circuit:
 

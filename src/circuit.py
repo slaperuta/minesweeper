@@ -135,6 +135,7 @@ class Circuit(Graph):
             "T": "t.mswpr",
             "o" : "or.mswpr",
             "!" : "not.mswpr",
+            "^" : "spaced_xor.mswpr",
         }
 
         for x in range(0, len(self.grid[0])):

@@ -12,6 +12,10 @@ STRUCT_BYTES_MAP = {
     1 : "B"
 }
 
+MAXINT_32 = (2**32 - 1)
+MAXINT_16 = (2**16 - 1)
+MAXINT_8 = (2**8 - 1)
+
 CELL_TYPE_MAPPING = {}
 
 class CellType(Enum):
@@ -23,8 +27,8 @@ class CellType(Enum):
     SIX = (6, 0, 128, 128)
     SEVEN = (7, 128, 0, 128)
     EIGHT = (8, 128, 128, 0)
-    HIDDEN = (0, 192, 192, 192)
-    FLAG = (9, 0, 0, 0)
+    HIDDEN = (9, 192, 192, 192)
+    FLAG = (10, 0, 0, 0)
 
     def __init__(self, id, r, g, b):
         self.id = id
@@ -96,30 +100,85 @@ class Minesweeper():
                 bot = mid + 1
 
         return None
-    def export_to_img(self, path="gates/png/ms.png"):
+    def export_to_img(self, path="minesweeper.png"):
         width, height = self.max_x+1, self.max_y+1
         img = Image.new("RGB", (width, height), color=(255,255,255))
         for c in self.cells:
             img.putpixel( (c.x,c.y), c.val.rgb )
         img.save(path)
 
-    def save_board(self, path="gates/mswpr/board.mswpr"):
-        assert self.max_x <= 4294967295 and self.max_y <= 4294967295, "Board is to big to save"
+    def save_board(self, path="board.mswpr", force_sparse=False, force_dense=False):
+        assert self.max_x <= MAXINT_32 and self.max_y <= MAXINT_32, "Board is to big to save"
 
-        if self.max_x > 65535:
+        if self.max_x > MAXINT_16:
             x_bytes = 4
-        elif self.max_x > 255:
+        elif self.max_x > MAXINT_8:
             x_bytes = 2
         else:
             x_bytes = 1
 
-        if self.max_y > 65535:
+        if self.max_y > MAXINT_16:
             y_bytes = 4
-        elif self.max_y > 255:
+        elif self.max_y > MAXINT_8:
             y_bytes = 2
         else:
             y_bytes = 1
 
+        if not force_sparse ^ force_dense:
+            sparse_size = (len(self.cells) * (x_bytes + y_bytes + 1)) + 1
+            dense_size = ((self.max_x+1)*(self.max_y+1) // 2) + 6
+            if sparse_size < dense_size:
+                return self.__save_board_sparse(path, x_bytes, y_bytes)
+            else:
+                return self.__save_board_dense(path)
+        elif force_sparse:
+            return self.__save_board_sparse(path, x_bytes, y_bytes)
+        else: # elif force_dense:
+            return self.__save_board_dense(path)
+
+    def __save_board_dense(self, path):
+    
+        header = 0x80
+        packed_header = header.to_bytes(1, "little")
+
+        col_size = self.max_y + 1
+        packed_col_size = col_size.to_bytes(4, "little")
+        
+        packer = struct.Struct(f"<B")
+
+        with open(path, "wb") as f:
+            f.write(packed_header)
+            f.write(packed_col_size)
+            i = 0
+            x = 0
+            y = 0
+            odd = True
+            buffer = 0
+            c = self.cells[i]
+            for x in range(0, self.max_x+1):
+                for y in range(0, self.max_y+1):
+                    if c != None and c.x == x and c.y == y:
+                        to_write = c.val.id
+                        i += 1
+                        if i >= len(self.cells):
+                            c = None
+                        else:
+                            c = self.cells[i]
+                    else:
+                        to_write = 0
+
+                    if odd:
+                        buffer = to_write
+                        odd = False
+                    else:
+                        f.write(packer.pack((buffer << 4) | (to_write & 0x0F)))
+                        odd = True
+
+            if not odd:
+                f.write(packer.pack(buffer << 4))
+
+
+    def __save_board_sparse(self, path, x_bytes, y_bytes):
         x_bytes_char = STRUCT_BYTES_MAP.get(x_bytes)
         y_bytes_char = STRUCT_BYTES_MAP.get(y_bytes)
 
@@ -199,17 +258,41 @@ def load_board(path):
     with open(path, "rb") as f:
         meta_data_packed = f.read(1)
         meta_data = struct.unpack("B", meta_data_packed)[0]
-        x_bytes = meta_data >> 4
-        y_bytes = meta_data & 0x0F
-        x_byte_char = STRUCT_BYTES_MAP.get(x_bytes)
-        y_byte_char = STRUCT_BYTES_MAP.get(y_bytes)
-        packer = struct.Struct(f"<{x_byte_char}{y_byte_char}B")
-        binary = f.read()
-        cells = [
-            Cell(x, y, CELL_TYPE_MAPPING.get(t))
-            for x, y, t in packer.iter_unpack(binary)
-        ]
-        return Minesweeper(cells)
+
+        if (meta_data & 0x80) == 0: # first bit = 0 -> original sparse format
+            x_bytes = meta_data >> 4
+            y_bytes = meta_data & 0x0F
+            x_byte_char = STRUCT_BYTES_MAP.get(x_bytes)
+            y_byte_char = STRUCT_BYTES_MAP.get(y_bytes)
+            packer = struct.Struct(f"<{x_byte_char}{y_byte_char}B")
+            binary = f.read()
+            cells = [
+                Cell(x, y, CELL_TYPE_MAPPING.get(t))
+                for x, y, t in packer.iter_unpack(binary)
+            ]
+            return Minesweeper(cells)
+        else: # first bit = 1 -> new dense format
+            col_size = int.from_bytes(f.read(4), byteorder="little")
+
+            cells = []
+            binary = f.read()
+            for byte_num, byte in enumerate(binary):
+                if byte > 0:
+                    left_side = byte >> 4
+                    right_side = byte & 0x0F
+
+                    if left_side > 0:
+                        left_count = byte_num*2
+                        l_x, l_y = left_count // col_size, left_count % col_size
+                        cells.append(Cell(l_x, l_y, CELL_TYPE_MAPPING.get(left_side)))
+
+                    if right_side > 0:
+                        right_count = (byte_num*2) + 1
+                        r_x, r_y = right_count // col_size, right_count % col_size
+                        cells.append(Cell(r_x, r_y, CELL_TYPE_MAPPING.get(right_side)))
+            return Minesweeper(cells)
+
+                        
 
 
 def load_board_csv(path):
@@ -516,6 +599,35 @@ def build_not():
     board.save_board("gates/mswpr/not.mswpr")
     board.export_to_img("gates/png/not.png")
 
+def build_spaced_xor():
+    board = Minesweeper()
+
+    xor = build_xor_gate()
+    wire_r = load_board_csv("gates/csv/wire.csv")
+    wire_u = wire_r.rotated(pad_mod=3).rotated(pad_mod=3).rotated(pad_mod=3)
+    split6_r = load_board_csv("gates/csv/split6.csv")
+    split3_u = load_board_csv("gates/csv/split3.csv").rotated(pad_mod=3).rotated(pad_mod=3).rotated(pad_mod=3)
+
+    board.paste(xor, 495, 81)
+    board.paste(split3_u, 156, 81)
+    board.paste(split3_u, 483, 153)
+    board.paste(split6_r, 630, 120)
+    board.paste(split3_u, 636, 99)
+    
+    for i in range(102, 213, 3):
+        board.paste(wire_u, 162, i)
+    for i in range(168, 495, 3):
+        board.paste(wire_r, i, 87)
+    for i in range(174, 213, 3):
+        board.paste(wire_u, 489, i)
+    for i in range(648, 654, 3):
+        board.paste(wire_r, i, 105)
+    
+    board.flip_horizontal()
+    
+    board.save_board("gates/mswpr/spaced_xor.mswpr")
+    board.export_to_img("gates/png/spaced_xor.png")
+
 def generate_spaced_mswpr_files():
     build_xor_gate()
     build_crossover()
@@ -528,6 +640,13 @@ def generate_spaced_mswpr_files():
     build_t()
     build_not()
     build_or()
+    build_spaced_xor()
+
+    # o = load_board("gates/mswpr/or.mswpr")
+    # o.export_to_img("test.png")
+
+    # o.save_board(path="dense_test.mswpr",force_dense=True)
+    # o.save_board(path="sparse_test.mswpr",force_sparse=True)
 
 if __name__ == "__main__":
     # and_gate = load_board_csv("gates/csv/and.csv")

@@ -292,8 +292,6 @@ def load_board(path):
                         cells.append(Cell(r_x, r_y, CELL_TYPE_MAPPING.get(right_side)))
             return Minesweeper(cells)
 
-                        
-
 
 def load_board_csv(path):
     with open(path, mode="r", newline="", encoding="utf-8") as f:
@@ -649,6 +647,6 @@ def generate_spaced_mswpr_files():
     # o.save_board(path="sparse_test.mswpr",force_sparse=True)
 
 if __name__ == "__main__":
-    # and_gate = load_board_csv("gates/csv/and.csv")
-    # and_gate.build_consistency_graph()
-    generate_spaced_mswpr_files()
+    and_gate = load_board_csv("gates/csv/and.csv")
+    and_gate.build_consistency_graph()
+    # generate_spaced_mswpr_files()

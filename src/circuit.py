@@ -5,6 +5,8 @@ from consistency import print_consistency_results
 import minesweeper as ms
 from graph import DFS, Graph
 
+VERBOSE = True
+
 MAX_SOURCE_COUNT = 8
 
 class CircuitMinesweeper(ms.Minesweeper):
@@ -24,15 +26,22 @@ class CircuitMinesweeper(ms.Minesweeper):
             signal_1 = {self.sources[i] for i in range(n) if (mask >> i) & 1}
             signal_0 = {self.sources[i] for i in range(n) if not ((mask >> i) & 1)}
 
-            for (signal, complement) in signal_1:
-                signal.val = ms.CellType.HIDDEN
-                complement.val = ms.CellType.THREE
+            if VERBOSE:
+                print(f"Searching with mask: {mask:08b}\n1 signal_1: {signal_1}\nsignal_0: {signal_0}\n")
 
-            for (signal, complement) in signal_0:
-                signal.val = ms.CellType.THREE
+            for (complement, signal) in signal_1:
+                signal.val = ms.CellType.ONE
                 complement.val = ms.CellType.HIDDEN
+
+            for (complement, signal) in signal_0:
+                signal.val = ms.CellType.HIDDEN
+                complement.val = ms.CellType.FOUR
         
             cons = super().check_consistency()
+
+            if VERBOSE:
+                print(f"{cons}\n\n")
+                      
             if cons["consistent"] == True:
                 return cons
 
@@ -60,9 +69,9 @@ class Circuit(Graph):
     def add_node(self, name: str, node_type:CircuitNode):
         self.dfs = None
         return super().add_node(name=name, payload=node_type)
-    def add_edge(self, src, dst, force_duplicate=False):
+    def add_edge(self, src, dst):
         self.dfs = None
-        super().add_edge(src, dst, force_duplicate)
+        super().add_edge(src, dst, True)
     def validate_circuit(self):
         if self.dfs == None:
             self.dfs = DFS(self)
@@ -76,8 +85,8 @@ class Circuit(Graph):
                 assert len(node.out_edges) >= 1, "Sources must have at least one output"
             elif node_type == CircuitNode.NOT_GATE:
                 assert len(node.in_edges) == 1, "Not gates must have strictly 1 input"
-            elif node_type == CircuitNode.AND_GATE or node_type == CircuitNode.OR_GATE:
-                assert len(node.in_edges) == 2, "And/Or Gates must have strictly 2 inputs"
+            elif node_type == CircuitNode.AND_GATE or node_type == CircuitNode.OR_GATE or node_type == CircuitNode.XOR_GATE:
+                assert len(node.in_edges) == 2, "And/Or/Xor Gates must have strictly 2 inputs"
                 assert len(node.out_edges) >= 1, "Gates must have at least 1 output"
 
     def gen_2d_arrangement(self):
@@ -133,6 +142,9 @@ class Circuit(Graph):
                     dst = (inputs[edge].pop(0), outputs[edge])
                 self.connect_wires(src, dst)
 
+        if VERBOSE: 
+            print(f"Found 2d arrangement:\n{self.grid}")
+
 
     def connect_wires(self, src, dst):
         src_x, src_y = src
@@ -140,8 +152,11 @@ class Circuit(Graph):
         for i in range(src_x+1, dst_x):
             if self.grid[src_y][i] == "|":
                 self.grid[src_y][i] = "+"
-            elif self.grid[src_y][i] != "+":
+            elif self.grid[src_y][i] == "L":
+                self.grid[src_y][i] = "T"
+            else:
                 self.grid[src_y][i] = "-"
+
         if self.grid[src_y][dst_x] == "-":
             self.grid[src_y][dst_x] = "T"
         else:
@@ -169,9 +184,9 @@ class Circuit(Graph):
             "1": "one.mswpr",
             "x": "source.mswpr",
             "T": "t.mswpr",
-            "o" : "or.mswpr",
+            "o0" : "or.mswpr",
             "!" : "not.mswpr",
-            "^" : "spaced_xor.mswpr",
+            "^0" : "spaced_xor.mswpr",
         }
 
         for x in range(0, len(self.grid[0])):
@@ -266,17 +281,31 @@ def parse_file_to_graph(path: str) -> Circuit:
             
         return circuit
 
-def transformation(path):
+def transformation(path, output_path):
     circuit = parse_file_to_graph(path)
     circuit.validate_circuit()
     circuit.gen_2d_arrangement()
-    ms = circuit.grid_to_minesweeper(save_to="circuit")
+    ms = circuit.grid_to_minesweeper(save_to=output_path)
     cons = ms.check_consistency()
     print_consistency_results(cons)
 
+def test_junction():
+    path = "multitest/in/or.txt"
+    circuit = parse_file_to_graph(path)
+    circuit.validate_circuit()
+    circuit.gen_2d_arrangement()
+
 if __name__ == "__main__":
+
+    # test_junction()
+
     if len(sys.argv) < 2: 
-        print("Usage: python circuit.py <circuit_path>")
+        print("Usage: python circuit.py <circuit_path> <optional: output_path>")
         sys.exit(1)
-    transformation(sys.argv[1])
+
+    if len(sys.argv) > 2:
+        out = sys.argv[2]
+    else:
+        out = "circuit"
+    transformation(sys.argv[1], out)
     

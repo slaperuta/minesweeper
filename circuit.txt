@@ -1,5 +1,1 @@
-C = A AND B
-D = A AND B
-E = C AND D
-F = NOT E
 1 = F

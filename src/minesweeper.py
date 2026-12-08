@@ -4,6 +4,7 @@ from enum import Enum
 import struct
 from PIL import Image
 
+from consistency import solve_minesweeper_consistency
 from graph import Graph
 
 STRUCT_BYTES_MAP = {
@@ -222,6 +223,15 @@ class Minesweeper():
         self.max_y = fm_y
         self.sort_cells()
 
+    def flip_vertical(self, pad_mod=1):
+        max_x = (((self.max_x // pad_mod) + 1) * pad_mod) - 1
+        fm_x = 0
+        for c in self.cells:
+            c.x, c.y = max_x - c.x, c.y
+            if c.x > fm_x: fm_x = c.x
+        self.max_x = fm_x
+        self.sort_cells()
+
     def build_consistency_graph(self):
         graph = Graph()
         nodes = {}
@@ -253,6 +263,17 @@ class Minesweeper():
                     graph.add_edge(z,n)
         print(graph.get_adjacency_list())
         return graph
+
+    def to_matrix(self):
+        board = [[0 for _ in range(self.max_y + 1)] for _ in range(self.max_x + 1)]
+        for c in self.cells:
+            val = c.val.id
+            if val >= 9: val = None
+            board[c.x][c.y] = val
+        return board
+
+    def check_consistency(self):
+        return solve_minesweeper_consistency(self.to_matrix())
 
 def load_board(path):
     with open(path, "rb") as f:
@@ -583,16 +604,18 @@ def build_or():
 
 def build_not():
     board = Minesweeper()
+
     wire_r = load_board_csv("gates/csv/wire.csv")
     wire_d = wire_r.rotated(pad_mod=3)
-    split3 = load_board_csv("gates/csv/split3.csv")
-    notg = load_board_csv("gates/csv/not.csv").rotated(pad_mod=3)
-    for i in range(0,150,3):
-        board.paste(wire_r, i, 105)
-    board.paste(split3, 150, 99)
-    for i in range(123, 213, 3):
+    split6_d = load_board_csv("gates/csv/split6.csv").rotated(pad_mod=3)
+    notg = load_board_csv("gates/csv/not.csv")
+
+    for i in range(0, 93, 3):
         board.paste(wire_d, 162, i)
-    board.paste(notg, 159, 111)
+    board.paste(split6_d, 156, 93)
+    board.paste(notg, 168, 102)
+    for i in range(180, 327, 3):
+        board.paste(wire_r, i, 105)
 
     board.save_board("gates/mswpr/not.mswpr")
     board.export_to_img("gates/png/not.png")
@@ -627,18 +650,18 @@ def build_spaced_xor():
     board.export_to_img("gates/png/spaced_xor.png")
 
 def generate_spaced_mswpr_files():
-    build_xor_gate()
-    build_crossover()
-    build_spaced_and()
-    build_wire()
-    build_elbow()
-    build_source()
-    build_one()
-    build_wire_d()
-    build_t()
+    # build_xor_gate()
+    # build_crossover()
+    # build_spaced_and()
+    # build_wire()
+    # build_elbow()
+    # build_source()
+    # build_one()
+    # build_wire_d()
+    # build_t()
     build_not()
-    build_or()
-    build_spaced_xor()
+    # build_or()
+    # build_spaced_xor()
 
     # o = load_board("gates/mswpr/or.mswpr")
     # o.export_to_img("test.png")
@@ -647,6 +670,6 @@ def generate_spaced_mswpr_files():
     # o.save_board(path="sparse_test.mswpr",force_sparse=True)
 
 if __name__ == "__main__":
-    and_gate = load_board_csv("gates/csv/and.csv")
-    and_gate.build_consistency_graph()
-    # generate_spaced_mswpr_files()
+    # and_gate = load_board_csv("gates/csv/and.csv")
+    # and_gate.build_consistency_graph()
+    generate_spaced_mswpr_files()

@@ -1,7 +1,5 @@
 from typing import Dict, List, Optional, Tuple
 
-from minesweeper import load_board_csv
-
 Cell = Tuple[int, int]
 
 def get_neighbors(r: int, c: int, rows: int, cols: int) -> List[Cell]:
@@ -102,23 +100,8 @@ def solve_minesweeper_consistency(
         "guaranteed_safe": guaranteed_safe,
     }
 
-
-# --- Example Usage ---
-board = [
-    [1, None, None],
-    [1, 1,    None],
-    [0, None, None],
-]
-
-and_gate = load_board_csv("gates/csv/consistency_test.csv")
-board = [[0 for _ in range(and_gate.max_y + 1)] for _ in range(and_gate.max_x + 1)]
-for c in and_gate.cells:
-    val = c.val.id
-    if val >= 9: val = None
-    board[c.x][c.y] = val
-
-result = solve_minesweeper_consistency(board)
-print("Consistent:", result["consistent"])
-print("Total valid mine layouts:", len(result["solutions"]))
-print("Guaranteed mines:", result["guaranteed_mines"])
-print("Guaranteed safe:", result["guaranteed_safe"])
+def print_consistency_results(consistency_dict):
+    print("Consistent:", consistency_dict["consistent"])
+    print("Total valid mine layouts:", len(consistency_dict["solutions"]))
+    print("Guaranteed mines:", consistency_dict["guaranteed_mines"])
+    print("Guaranteed safe:", consistency_dict["guaranteed_safe"])

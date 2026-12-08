@@ -1,7 +1,42 @@
 import csv
 from enum import Enum
+import sys
+from consistency import print_consistency_results
 import minesweeper as ms
-from graph import Graph
+from graph import DFS, Graph
+
+MAX_SOURCE_COUNT = 8
+
+class CircuitMinesweeper(ms.Minesweeper):
+    def __init__(self):
+        super().__init__()
+        self.sources = []
+    def check_consistency(self):
+
+        n = len(self.sources)
+
+        print(f"Sources: {self.sources}")
+
+        assert n <= MAX_SOURCE_COUNT, "Too many sources to calculate consistency. Complexity scales with 2 ** sources"
+        assert n > 0, "No sources in this circuit"
+
+        for mask in range(1 << n):
+            signal_1 = {self.sources[i] for i in range(n) if (mask >> i) & 1}
+            signal_0 = {self.sources[i] for i in range(n) if not ((mask >> i) & 1)}
+
+            for (signal, complement) in signal_1:
+                signal.val = ms.CellType.HIDDEN
+                complement.val = ms.CellType.THREE
+
+            for (signal, complement) in signal_0:
+                signal.val = ms.CellType.THREE
+                complement.val = ms.CellType.HIDDEN
+        
+            cons = super().check_consistency()
+            if cons["consistent"] == True:
+                return cons
+
+        return cons
 
 class CircuitNode(Enum):
     ONE = ("1")
@@ -98,6 +133,7 @@ class Circuit(Graph):
                     dst = (inputs[edge].pop(0), outputs[edge])
                 self.connect_wires(src, dst)
 
+
     def connect_wires(self, src, dst):
         src_x, src_y = src
         dst_x, dst_y = dst
@@ -120,7 +156,7 @@ class Circuit(Graph):
             writer.writerows(self.grid)
 
     def grid_to_minesweeper(self, save_to):
-        board = ms.Minesweeper()
+        board = CircuitMinesweeper()
         X_DIMENSION = 327
         Y_DIMENSION = 213
 
@@ -140,12 +176,19 @@ class Circuit(Graph):
 
         for x in range(0, len(self.grid[0])):
             for y in range(len(self.grid)):
-                filename = f"gates/mswpr/{GADGETS.get(self.grid[y][x])}"
-                if filename is not None:
+                g = GADGETS.get(self.grid[y][x])
+                if g is not None:
+                    filename = f"gates/mswpr/{g}"
                     board.paste(ms.load_board(filename), x * X_DIMENSION, y * Y_DIMENSION)
+                if self.grid[y][x] == "x":
+                    s_x, s_y = (x * X_DIMENSION) + 325, (y * Y_DIMENSION) + 106
+                    board.sources.append((board.get(s_x, s_y), board.get(s_x+1, s_y)))
 
         board.save_board(f"{save_to}.mswpr")
         board.export_to_img(f"{save_to}.png")
+
+        return board
+
 
 def parse_file_to_graph(path: str) -> Circuit:
 
@@ -223,29 +266,17 @@ def parse_file_to_graph(path: str) -> Circuit:
             
         return circuit
 
+def transformation(path):
+    circuit = parse_file_to_graph(path)
+    circuit.validate_circuit()
+    circuit.gen_2d_arrangement()
+    ms = circuit.grid_to_minesweeper(save_to="circuit")
+    cons = ms.check_consistency()
+    print_consistency_results(cons)
+
 if __name__ == "__main__":
-    c = parse_file_to_graph("circuit.txt")
-    print(c.get_adjacency_list())
-    # circuit = Circuit()
-    # x = circuit.add_node("x", CircuitNode.SOURCE)
-    # y = circuit.add_node("y", CircuitNode.SOURCE)
-    # a = circuit.add_node("and", CircuitNode.AND_GATE)
-    # a2 = circuit.add_node("or", CircuitNode.OR_GATE)
-    # a3 = circuit.add_node("and", CircuitNode.AND_GATE)
-    # n = circuit.add_node("not", CircuitNode.NOT_GATE)
-    # o = circuit.add_node("1", CircuitNode.ONE)
-    # circuit.add_edge(x,a)
-    # circuit.add_edge(y,a)
-    # circuit.add_edge(a3,n)
-    # circuit.add_edge(n,o)
-    # circuit.add_edge(x,a2)
-    # circuit.add_edge(y,a2)
-    # circuit.add_edge(a,a3)
-    # circuit.add_edge(a2,a3)
-    # # circuit.add_edge(o,a)
-    # print(circuit.get_node_list())
-    # print(circuit.get_adjacency_list())
-    # print(circuit.topo_sort())
-    # circuit.validate_circuit()
-    # circuit.gen_2d_arrangement()
-    # circuit.grid_to_minesweeper()
+    if len(sys.argv) < 2: 
+        print("Usage: python circuit.py <circuit_path>")
+        sys.exit(1)
+    transformation(sys.argv[1])
+    

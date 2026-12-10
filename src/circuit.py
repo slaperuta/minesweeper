@@ -6,7 +6,7 @@ from consistency import print_consistency_results
 import minesweeper as ms
 from graph import DFS, Graph
 
-VERBOSE = True
+VERBOSE = False
 
 MAX_SOURCE_COUNT = 8
 
@@ -173,12 +173,54 @@ class Circuit(Graph):
         for i in range(src_y+1, dst_y):
             self.grid[i][dst_x] = VERTICAL_CONNECTIONS.get(self.grid[i][dst_x], "|")
 
-        print(self.grid)
-
     def save_grid(self):
         with open("grid.csv", "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
             writer.writerows(self.grid)
+
+
+    def check_consistency(self):
+        sources = []
+        for node in self.nodes.values():
+            if node.payload == CircuitNode.SOURCE: sources.append(node)
+
+        n = len(sources)
+        assert n <= 8, "Too many sources to check circuit"
+        source_signals = {}
+
+        if self.dfs == None:
+            self.dfs = DFS(self)
+        
+        end_node = self.nodes[self.dfs.ordering[-1]]
+
+        def check_node(node):
+            in_edges = node.in_edges
+            if node.payload == CircuitNode.SOURCE:
+                return source_signals[node]
+            elif node.payload == CircuitNode.OR_GATE:
+                return check_node(in_edges[0]) or check_node(in_edges[1])
+            elif node.payload == CircuitNode.XOR_GATE:
+                return check_node(in_edges[0]) ^ check_node(in_edges[1])
+            elif node.payload == CircuitNode.AND_GATE:
+                return check_node(in_edges[0]) and check_node(in_edges[1])
+            elif node.payload == CircuitNode.ONE:
+                return check_node(in_edges[0]) == True
+            else:
+                raise ValueError
+
+        for mask in range(1 << n):
+            signal_1 = {sources[i] for i in range(n) if (mask >> i) & 1}
+            signal_0 = {sources[i] for i in range(n) if not ((mask >> i) & 1)}
+            for s_1 in signal_1:
+                source_signals[s_1] = True
+            for s_0 in signal_0:
+                source_signals[s_0] = False
+
+            if check_node(end_node) == True:
+                return True
+
+        return False
+
 
     def grid_to_minesweeper(self, save_to):
         board = CircuitMinesweeper()
@@ -306,15 +348,16 @@ def clean_json(obj):
 def transformation(path, output_path):
     circuit = parse_file_to_graph(path)
     circuit.validate_circuit()
+    original_consistency = circuit.check_consistency()
+    print(f"Original circuit consistency: {original_consistency}")
+    
     circuit.gen_2d_arrangement()
     ms = circuit.grid_to_minesweeper(save_to=output_path)
+
     cons = ms.check_consistency()
     with open(f"{output_path}.json", mode="w+", encoding="utf-8") as f:
         json.dump(clean_json(cons), f)
-    if cons["consistent"] == True:
-        print("Minesweeper circuit is consistent")
-    else:
-        print("Minesweeper circuit IS NOT consistent")
+    print(f"Minesweeper consistency: {cons["consistent"]}")
 
 def test_junction():
     path = "multitest/in/or.txt"

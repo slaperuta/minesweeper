@@ -1,2 +1,2 @@
-C = B OR A
+C = A XOR B
 1 = C

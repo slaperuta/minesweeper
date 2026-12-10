@@ -8,9 +8,13 @@
 Run with `src/python circuit.py <input_path> <optional: output_root>`
 
 Input file should be a list of gates forming a circuit, using AND, OR, and XOR.
+
 Variables can be named anything. You cannot use the same variable name on the leftside more than once.
+
 Finish with `1 = <var_name>` to designate your output wire.
+
 Any variables never used on the left side are assumed to be inputs.
+
 Example:
 ```
 C = A AND B

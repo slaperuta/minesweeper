@@ -1,2 +1,2 @@
-C = A AND B
+C = B AND A
 1 = C

@@ -18,6 +18,7 @@ MAXINT_16 = (2**16 - 1)
 MAXINT_8 = (2**8 - 1)
 
 CELL_TYPE_MAPPING = {}
+RGB_LOOKUP = {}
 
 class CellType(Enum):
     ONE = (1, 0, 0, 255)
@@ -35,6 +36,7 @@ class CellType(Enum):
         self.id = id
         self.rgb = (r, g, b)
         CELL_TYPE_MAPPING[id] = self
+        RGB_LOOKUP[(r,g,b)] = self
 
 class Cell():
     def __init__(self, x, y, val=CellType.HIDDEN):
@@ -273,7 +275,7 @@ class Minesweeper():
         return board
 
     def check_consistency(self):
-        return solve_minesweeper_consistency(self.to_matrix())
+        return solve_minesweeper_consistency(self.to_matrix(), max_solutions_per_component=1)
 
 def load_board(path):
     with open(path, "rb") as f:
@@ -337,6 +339,23 @@ def load_board_csv(path):
 
             if ct == None: continue
             cells.append(Cell(x, y, ct))
+
+    return Minesweeper(cells)
+
+def load_board_png(path):
+    img = Image.open(path).convert("RGB")
+    pixels = img.load()
+
+    width, height = img.size
+
+    # Loop through every pixel row by row (top to bottom, left to right)
+    cells = []
+    for y in range(height):
+        for x in range(width):
+            r, g, b = pixels[x, y]
+            ct = RGB_LOOKUP.get((r,g,b))
+            if ct != None:
+                cells.append(Cell(x,y,ct))
 
     return Minesweeper(cells)
 
@@ -431,7 +450,7 @@ def build_crossover():
     board.paste(xor, 171, 120)
 
     board.paste(split2, 153, 102)
-    board.paste(split3_u, 159, 82)
+    board.paste(split3_u, 159, 81)
     board.paste(wire_d, 165, 111)
     board.paste(split6_d, 159, 114)
     board.paste(split6, 306, 48)
@@ -466,6 +485,8 @@ def build_crossover():
 
     board.save_board("gates/mswpr/crossover.mswpr")
     board.export_to_img("gates/png/crossover.png")
+
+    return board
 
 def build_spaced_and():
 
@@ -586,7 +607,7 @@ def build_or():
     
     for i in range(102, 213, 3):
         board.paste(wire_u, 162, i)
-    for i in range(168, 518, 3):
+    for i in range(168, 515, 3):
         board.paste(wire_r, i, 87)
     for i in range(138, 213, 3):
         board.paste(wire_u, 489, i)
@@ -650,18 +671,18 @@ def build_spaced_xor():
     board.export_to_img("gates/png/spaced_xor.png")
 
 def generate_spaced_mswpr_files():
-    # build_xor_gate()
-    # build_crossover()
-    # build_spaced_and()
-    # build_wire()
-    # build_elbow()
-    # build_source()
-    # build_one()
-    # build_wire_d()
-    # build_t()
+    build_xor_gate()
+    build_crossover()
+    build_spaced_and()
+    build_wire()
+    build_elbow()
+    build_source()
+    build_one()
+    build_wire_d()
+    build_t()
     build_not()
-    # build_or()
-    # build_spaced_xor()
+    build_or()
+    build_spaced_xor()
 
     # o = load_board("gates/mswpr/or.mswpr")
     # o.export_to_img("test.png")
@@ -712,17 +733,54 @@ def test_and():
     board.export_to_img("and_test.png")
     print(board.check_consistency())
 
+def test_crossover():
+    src_r = load_board_csv("gates/csv/source.csv")
+    src_d = src_r.rotated(pad_mod=3)
+    one_r = load_board_csv("gates/csv/end.csv")
+    one_d = one_r.rotated(pad_mod=3)
+    one_l = one_d.rotated(pad_mod=3)
+    one_u = one_l.rotated(pad_mod=3)
+    crossover = build_crossover()
+
+    board = Minesweeper()
+
+    board.paste(crossover, 6, 6)
+
+
+    board.paste(src_d, 165, 0)
+    board.paste(src_r, 0, 108)
+    board.add_cells([
+        Cell(169, 5, CellType.ONE), #
+        Cell(5, 112, CellType.ONE) #
+    ])
+    # board.paste(one_r, 333, 111)
+    # board.paste(one_d, 168, 219)
+
+    # board.paste(one_u, 168, 3)
+    # board.paste(one_l, 3, 111)
+
+    board.paste(one_r, 332, 111)
+    board.paste(one_d, 168, 218)
+
+    board.export_to_img("crossover_test.png")
+    print(board.check_consistency())
+
 if __name__ == "__main__":
     # and_gate = load_board_csv("gates/csv/and.csv")
     # and_gate.build_consistency_graph()
-    # generate_spaced_mswpr_files()
+    generate_spaced_mswpr_files()
+    # print("hi")
     # b = load_board_csv("gates/csv/and_test.csv")
     # print(b.check_consistency())
-    print("TESTING XOR")
-    test_xor()
-    print("TESTING SPLIT")
-    test_split()
-    print("TESTING NAND")
-    test_nand()
-    print("TESTING AND")
-    test_and()
+    # print("TESTING XOR")
+    # test_xor()
+    # print("TESTING SPLIT")
+    # test_split()
+    # print("TESTING NAND")
+    # test_nand()
+    # print("TESTING AND")
+    # test_and()
+    # print("TESTING CROSSOVER")
+    # test_crossover()
+    # b = load_board_png("testing.png")
+    # print(b.check_consistency())

@@ -1,5 +1,6 @@
 import csv
 from enum import Enum
+import json
 import sys
 from consistency import print_consistency_results
 import minesweeper as ms
@@ -13,39 +14,39 @@ class CircuitMinesweeper(ms.Minesweeper):
     def __init__(self):
         super().__init__()
         self.sources = []
-    def check_consistency(self):
+    # def check_consistency(self):
 
-        n = len(self.sources)
+    #     n = len(self.sources)
 
-        print(f"Sources: {self.sources}")
+    #     print(f"Sources: {self.sources}")
 
-        assert n <= MAX_SOURCE_COUNT, "Too many sources to calculate consistency. Complexity scales with 2 ** sources"
-        assert n > 0, "No sources in this circuit"
+    #     assert n <= MAX_SOURCE_COUNT, "Too many sources to calculate consistency. Complexity scales with 2 ** sources"
+    #     assert n > 0, "No sources in this circuit"
 
-        for mask in range(1 << n):
-            signal_1 = {self.sources[i] for i in range(n) if (mask >> i) & 1}
-            signal_0 = {self.sources[i] for i in range(n) if not ((mask >> i) & 1)}
+    #     for mask in range(1 << n):
+    #         signal_1 = {self.sources[i] for i in range(n) if (mask >> i) & 1}
+    #         signal_0 = {self.sources[i] for i in range(n) if not ((mask >> i) & 1)}
 
-            if VERBOSE:
-                print(f"Searching with mask: {mask:08b}\n1 signal_1: {signal_1}\nsignal_0: {signal_0}\n")
+    #         for (complement, signal) in signal_1:
+    #             signal.val = ms.CellType.ONE
+    #             complement.val = ms.CellType.HIDDEN
 
-            for (complement, signal) in signal_1:
-                signal.val = ms.CellType.ONE
-                complement.val = ms.CellType.HIDDEN
+    #         for (complement, signal) in signal_0:
+    #             signal.val = ms.CellType.HIDDEN
+    #             complement.val = ms.CellType.FOUR
 
-            for (complement, signal) in signal_0:
-                signal.val = ms.CellType.HIDDEN
-                complement.val = ms.CellType.FOUR
+    #         if VERBOSE:
+    #             print(f"Searching with mask: {mask:08b}\nsignal_1: {signal_1}\nsignal_0: {signal_0}\n")
         
-            cons = super().check_consistency()
+    #         cons = super().check_consistency()
 
-            if VERBOSE:
-                print(f"{cons}\n\n")
+    #         if VERBOSE:
+    #             print(f"{cons}\n\n")
                       
-            if cons["consistent"] == True:
-                return cons
+    #         if cons["consistent"] == True:
+    #             return cons
 
-        return cons
+    #     return cons
 
 class CircuitNode(Enum):
     ONE = ("1")
@@ -142,28 +143,37 @@ class Circuit(Graph):
                     dst = (inputs[edge].pop(0), outputs[edge])
                 self.connect_wires(src, dst)
 
-        if VERBOSE: 
-            print(f"Found 2d arrangement:\n{self.grid}")
+        if VERBOSE:
+            s = ""
+            for r in self.grid:
+                s += f"{r}\n"
+            print(f"Found 2d arrangement:\n{s}")
 
+    
 
     def connect_wires(self, src, dst):
+        HORIZONTAL_CONNECTIONS = {
+            "|" : "+",
+            "+" : "+",
+            "L" : "T",
+        }
+        ELBOW_CONNECTIONS = {
+            "-" : "T"
+        }
+        VERTICAL_CONNECTIONS = {
+            "-" : "+",
+        }
         src_x, src_y = src
         dst_x, dst_y = dst
         for i in range(src_x+1, dst_x):
-            if self.grid[src_y][i] == "|":
-                self.grid[src_y][i] = "+"
-            elif self.grid[src_y][i] == "L":
-                self.grid[src_y][i] = "T"
-            else:
-                self.grid[src_y][i] = "-"
+            self.grid[src_y][i] = HORIZONTAL_CONNECTIONS.get(self.grid[src_y][i], "-")
 
-        if self.grid[src_y][dst_x] == "-":
-            self.grid[src_y][dst_x] = "T"
-        else:
-            self.grid[src_y][dst_x] = "L"
+        self.grid[src_y][dst_x] = ELBOW_CONNECTIONS.get(self.grid[src_y][dst_x], "L")
 
         for i in range(src_y+1, dst_y):
-            self.grid[i][dst_x] = "|"
+            self.grid[i][dst_x] = VERTICAL_CONNECTIONS.get(self.grid[i][dst_x], "|")
+
+        print(self.grid)
 
     def save_grid(self):
         with open("grid.csv", "w", newline="", encoding="utf-8") as f:
@@ -281,13 +291,30 @@ def parse_file_to_graph(path: str) -> Circuit:
             
         return circuit
 
+def clean_json(obj):
+    if isinstance(obj, dict):
+        return {
+            (",".join(str(x) for x in k) if isinstance(k, tuple) else k): clean_json(v)
+            for k, v in obj.items()
+        }
+    if isinstance(obj, list):
+        return [clean_json(item) for item in obj]
+    if isinstance(obj, tuple):
+        return [clean_json(item) for item in obj]
+    return obj
+
 def transformation(path, output_path):
     circuit = parse_file_to_graph(path)
     circuit.validate_circuit()
     circuit.gen_2d_arrangement()
     ms = circuit.grid_to_minesweeper(save_to=output_path)
     cons = ms.check_consistency()
-    print_consistency_results(cons)
+    with open(f"{output_path}.json", mode="w+", encoding="utf-8") as f:
+        json.dump(clean_json(cons), f)
+    if cons["consistent"] == True:
+        print("Minesweeper circuit is consistent")
+    else:
+        print("Minesweeper circuit IS NOT consistent")
 
 def test_junction():
     path = "multitest/in/or.txt"
